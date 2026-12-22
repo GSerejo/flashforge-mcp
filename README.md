@@ -18,11 +18,11 @@
 </p>
 
 Este projeto liga o **Claude** à sua **Flashforge AD5X**. Você conversa normalmente, e ele olha a
-impressora pela câmera, lê as temperaturas e fatia seus modelos com o Flash Studio. Tudo pela rede
-da sua casa, sem passar pela nuvem da Flashforge.
+impressora pela câmera, lê as temperaturas, cria e conserta modelos 3D e fatia tudo com o Flash
+Studio. A conversa com a impressora é pela rede da sua casa, sem passar pela nuvem da Flashforge.
 
-> 🇬🇧 *A local MCP server for the Flashforge AD5X: printer status, camera snapshots and slicing
-> through the Flash Studio command line. Docs are in Portuguese.*
+> 🇬🇧 *A local MCP server for the Flashforge AD5X: printer status, camera snapshots, 3D model
+> creation and repair, and slicing through the Flash Studio command line. Docs are in Portuguese.*
 
 ## 💬 Como é usar
 
@@ -106,6 +106,9 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | 🎨 Ver os filamentos | *"Que cores estão carregadas?"* |
 | 🔪 Fatiar um modelo | *"Fatia o `C:\Modelos\suporte.stl` em PETG, com suportes"* |
 | ⚖️ Escolher a qualidade | *"Compara 15% e 40% de preenchimento nesse modelo"* |
+| 🧱 Criar uma peça | *"Faz um chaveiro de 70 × 22 mm escrito LUCAS"* |
+| 🩹 Consertar um modelo | *"Esse STL está com furos na malha, arruma?"* |
+| 🔄 Achar a melhor posição | *"Como eu deito essa peça para usar menos suporte?"* |
 
 ## 🧰 Ferramentas
 
@@ -118,9 +121,30 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | `listar_perfis` | Qualidades e filamentos para o seu bico | Flash Studio 2.4.2 |
 | `fatiar` | STL ou OBJ vira G-code, com tempo, peso e avisos | Flash Studio 2.4.2 |
 | `comparar_configuracoes` | Compara de 2 a 4 jeitos de fatiar | Flash Studio 2.4.2 |
+| `analisar_modelo` | Medidas, furos na malha, balanços e paredes finas | Peças de teste e modelos reais |
+| `renderizar_modelo` | Imagem do modelo em quatro vistas | Peças de teste |
+| `reparar_modelo` | Fecha buracos e corrige faces do avesso | Peças de teste e modelos reais |
+| `orientar_modelo` | Gira, redimensiona e procura a posição com menos balanço | Peças de teste e modelos reais |
+| `criar_peca` | Monta uma peça com formas simples e texto | Peças fatiadas no Flash Studio 2.4.2 |
 
-O G-code vai para a pasta `Flashforge MCP`, dentro da sua pasta de usuário. Por enquanto, **você**
+Os arquivos vão para a pasta `Flashforge MCP`, dentro da sua pasta de usuário. Por enquanto, **você**
 envia o arquivo para a impressora.
+
+<details>
+<summary><b>O que dá para criar e consertar</b></summary>
+
+**Criar:** caixas com cantos arredondados, cilindros, cones, prismas, esferas, contornos
+extrudados, perfis girados e texto. As formas podem ser somadas, subtraídas e repetidas em linha ou
+em círculo. Serve para suportes, caixas, espaçadores e plaquinhas, não para esculturas. Passe
+medidas reais quando a peça tiver que encaixar em outra.
+
+**Consertar:** os buracos recebem tampas retas. Se faltar um pedaço grande e curvo, ele não volta à
+forma original. O seu arquivo nunca é alterado: o resultado é sempre um STL novo.
+
+**Orientar:** a escolha olha balanço, apoio e altura. Ela não sabe em que sentido a peça vai
+receber força, então conte isso ao Claude.
+
+</details>
 
 <details>
 <summary><b>Ajustes aceitos ao fatiar</b></summary>
@@ -142,6 +166,8 @@ flowchart LR
     C <--> M[flashforge-mcp<br/>no seu PC]
     M -->|status e fotos| I[AD5X]
     M -->|fatiamento| F[Flash Studio]
+    M -->|cria e conserta| S[(STL)]
+    S --> F
     F --> G[(G-code)]
 ```
 
@@ -198,11 +224,40 @@ Só a AD5X foi testada, e o fatiamento usa apenas os perfis dela.
 
 ## 🛣️ Próximos passos
 
-- [x] Status e câmera
-- [x] Fatiamento
-- [ ] Enviar e imprimir, sempre com a sua confirmação
-- [ ] Criar e reparar modelos 3D
-- [ ] Vigia que avisa quando algo dá errado
+| Fase | O que traz | Situação |
+|---|---|---|
+| 1 | Status e câmera | ✅ Pronta |
+| 2 | Fatiamento | ✅ Pronta |
+| 3 | Enviar e imprimir, sempre com a sua confirmação | 🔜 Planejada |
+| 4 | Criar, consertar e orientar modelos 3D | ✅ Pronta |
+| 5 | Vigia: olha a câmera de tempos em tempos | 🔜 Planejada |
+| 6 | Ajuda nas calibrações | 🔜 Planejada |
+
+<details>
+<summary><b>Fase 5: a vigia da câmera</b></summary>
+
+- Você escolhe o intervalo, por exemplo uma foto a cada 5 minutos.
+- Um programa separado tira as fotos e lê o status só enquanto há impressão. Ele continua rodando
+  com o Claude fechado.
+- Erro da impressora, temperatura estranha, impressão parada e câmera fora do ar geram aviso no
+  Windows, sem precisar do Claude.
+- Para achar "espaguete" ou peça solta, o Claude olha as fotos. Isso gasta uso da sua conta, então
+  terá intervalo próprio e limite por impressão.
+- Pausar sozinha virá desligado. Só funciona se você ligar, e depende da fase 3.
+
+</details>
+
+<details>
+<summary><b>Fase 6: as calibrações</b></summary>
+
+- Um passo a passo na ordem certa: temperatura, fluxo, avanço de pressão, retração, velocidade
+  máxima e folga de encaixe.
+- Para cada teste, o projeto prepara a peça e explica o que observar.
+- Você mede ou manda uma foto, e o Claude ajuda a escolher o valor. A câmera da impressora não tem
+  detalhe para isso, então a foto vem do celular.
+- Os resultados ficam guardados por filamento e bico, e o fatiamento passa a usá-los.
+
+</details>
 
 ## 🤝 Participe
 
@@ -222,5 +277,6 @@ código de acesso nem o número de série.
 - [flashforge-api-docs](https://github.com/Parallel-7/flashforge-api-docs), a documentação da
   comunidade
 - [trimesh](https://trimesh.org), que analisa os modelos
+- [Manifold](https://github.com/elalish/manifold), que soma e subtrai as formas
 
 Projeto independente, sem vínculo com a Flashforge ou a Anthropic. Licença [MIT](LICENSE).

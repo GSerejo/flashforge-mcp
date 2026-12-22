@@ -90,5 +90,7 @@ def test_nenhuma_ferramenta_age_na_impressora():
     ferramentas = {f.name: f for f in asyncio.run(servidor.mcp.list_tools())}
     assert set(ferramentas) == {
         "status", "listar_arquivos", "tirar_foto", "sequencia_de_fotos",
-        "listar_perfis", "fatiar", "comparar_configuracoes"}
-    assert [n for n, f in ferramentas.items() if not f.annotations.readOnlyHint] == ["fatiar"]
+        "listar_perfis", "fatiar", "comparar_configuracoes",
+        "analisar_modelo", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca"}
+    assert {n for n, f in ferramentas.items() if not f.annotations.readOnlyHint} == {
+        "fatiar", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca"}

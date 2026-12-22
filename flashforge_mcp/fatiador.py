@@ -128,6 +128,25 @@ def _igual(a: str, b: str) -> bool:
         return a == b
 
 
+def arestas_abertas(faces: np.ndarray) -> np.ndarray:
+    """Arestas sem par no sentido contrário. Uma malha fechada não tem nenhuma.
+
+    Peças que se encostam podem dividir a mesma aresta entre quatro faces, e isso é válido.
+    """
+    a, b = faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2).astype(np.int64).T
+    a, b = a[a != b], b[a != b]
+    if not len(a):
+        return np.empty((0, 2), np.int64)
+    total = int(max(a.max(), b.max())) + 1
+    chaves, inverso = np.unique(
+        np.minimum(a, b) * total + np.maximum(a, b), return_inverse=True
+    )
+    saldo = np.bincount(inverso, np.where(a < b, 1, -1)).astype(int)
+    pares = np.stack([chaves // total, chaves % total], axis=1)
+    pares[saldo < 0] = pares[saldo < 0][:, ::-1]
+    return np.repeat(pares, np.abs(saldo), axis=0)
+
+
 def analisar_malha(modelo: Path, orientar: bool, suportes: bool) -> tuple[list[float], list[str]]:
     """Medidas do modelo e avisos sobre a malha."""
     try:
@@ -138,7 +157,7 @@ def analisar_malha(modelo: Path, orientar: bool, suportes: bool) -> tuple[list[f
         raise ErroFatiamento("Não consegui ler o modelo. O arquivo pode estar corrompido.") from erro
     medidas = [round(float(x), 2) for x in malha.extents]
     avisos = []
-    if not malha.is_watertight:
+    if len(arestas_abertas(malha.faces)):
         avisos.append("A malha tem furos ou erros. Confira as camadas antes de imprimir.")
     if max(medidas) < 2:
         avisos.append("O modelo tem menos de 2 mm. Ele pode estar em outra unidade.")
