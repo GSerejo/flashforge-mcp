@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+<title id="t">flashforge-mcp</title><desc id="d">Converse com a sua impressora 3D. Um balão de conversa ao lado de uma impressora montando uma peça em camadas.</desc>
+<rect width="1200" height="360" rx="24" fill="#0b1220"/>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<text x="70" y="128" font-size="58" font-weight="700" fill="#f8fafc">flashforge-mcp</text>
+<text x="72" y="172" font-size="26" fill="#94a3b8">Converse com a sua impressora 3D.</text>
+<rect x="70" y="212" width="400" height="56" rx="18" fill="#1e293b"/>
+<text x="94" y="248" font-size="22" fill="#e2e8f0">Como está a minha impressão?</text>
+<rect x="150" y="282" width="278" height="50" rx="18" fill="#0f766e"/>
+<text x="174" y="315" font-size="22" fill="#f0fdfa">Vou olhar pela câmera.</text>
+</g>
+<g fill="none" stroke="#475569" stroke-width="10" stroke-linejoin="round"><path d="M740 300V56H1070V300"/><path d="M720 300H1090"/></g>
+<rect x="745" y="98" width="320" height="8" rx="4" fill="#334155"/>
+<rect x="868" y="78" width="74" height="54" rx="10" fill="#e2e8f0"/><path d="M890 132H920L909 154H901Z" fill="#f59e0b"/>
+<rect x="780" y="278" width="250" height="12" rx="6" fill="#b45309"/>
+<rect x="830" y="262" width="150" height="10" rx="5" fill="#0f766e"/><rect x="834" y="249" width="142" height="10" rx="5" fill="#0f8a80"/><rect x="839" y="236" width="132" height="10" rx="5" fill="#119d91"/><rect x="845" y="223" width="120" height="10" rx="5" fill="#14b0a2"/><rect x="852" y="210" width="106" height="10" rx="5" fill="#2dc4b3"/><rect x="860" y="197" width="90" height="10" rx="5" fill="#4fd6c5"/><rect x="869" y="184" width="72" height="10" rx="5" fill="#7ce6d8"/><rect x="903" y="154" width="4" height="30" rx="2" fill="#7ce6d8"/>
+</svg>

@@ -86,8 +86,9 @@ def test_quadro_incompleto():
         asyncio.run(camera.capturar("192.0.2.1", t))
 
 
-def test_ferramentas_sao_so_leitura():
-    ferramentas = asyncio.run(servidor.mcp.list_tools())
-    assert {f.name for f in ferramentas} == {
-        "status", "listar_arquivos", "tirar_foto", "sequencia_de_fotos"}
-    assert all(f.annotations.readOnlyHint for f in ferramentas)
+def test_nenhuma_ferramenta_age_na_impressora():
+    ferramentas = {f.name: f for f in asyncio.run(servidor.mcp.list_tools())}
+    assert set(ferramentas) == {
+        "status", "listar_arquivos", "tirar_foto", "sequencia_de_fotos",
+        "listar_perfis", "fatiar", "comparar_configuracoes"}
+    assert [n for n, f in ferramentas.items() if not f.annotations.readOnlyHint] == ["fatiar"]
