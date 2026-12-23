@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; base-uri 'none'; form-action 'none'">
+<title>Claude no Flash Studio</title>
+<style>
+:root{--fundo:#f6f8fa;--cartao:#fff;--texto:#1c2430;--fraco:#5d6878;--linha:#dde3ea;--azul:#0b7fd0;--meu:#0b7fd0;--meu-texto:#fff;--aviso:#fff4dc;--aviso-texto:#6d4a00;--erro:#fdeaea;--erro-texto:#97211f}
+@media (prefers-color-scheme:dark){:root{--fundo:#181b20;--cartao:#23272e;--texto:#e8ecf1;--fraco:#9aa6b5;--linha:#353b45;--azul:#4db5ff;--meu:#1267a5;--aviso:#3b3118;--aviso-texto:#f3d48a;--erro:#40211f;--erro-texto:#ffb4ae}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--fundo);color:var(--texto);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--linha);background:var(--cartao)}
+#projeto{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#projeto small{display:block;font-weight:400;color:var(--fraco);font-size:12px}
+.leve{border:1px solid var(--linha);background:transparent;border-radius:8px;padding:4px 10px;font-size:13px}
+.leve:hover{border-color:var(--azul);color:var(--azul)}
+main{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+main>*{flex-shrink:0}
+.inicio h1{font-size:19px;line-height:1.3;margin:6px 0 4px}
+.inicio p{margin:0 0 14px;color:var(--fraco)}
+.opcoes{display:grid;gap:8px}
+.opcao{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--linha);background:var(--cartao);border-radius:10px;padding:10px 12px}
+.opcao:hover{border-color:var(--azul)}
+.opcao svg{flex:none;width:20px;height:20px;stroke:var(--azul);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.opcao b{display:block;font-weight:600}.opcao span span{color:var(--fraco);font-size:12.5px}
+.eu{align-self:flex-end;max-width:85%;background:var(--meu);color:var(--meu-texto);border-radius:14px 14px 4px 14px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ele{overflow-wrap:anywhere}.ele p{margin:0 0 8px}.ele ul,.ele ol{margin:0 0 8px;padding-left:20px}
+.ele h3{font-size:14.5px;margin:10px 0 4px}
+.ele code{font:12.5px Consolas,monospace;background:var(--linha);border-radius:4px;padding:1px 4px}
+.ele .rola{overflow-x:auto;margin-bottom:8px}.ele table{border-collapse:collapse;font-size:13px}.ele th,.ele td{border:1px solid var(--linha);padding:4px 8px;text-align:left}
+.passo{color:var(--fraco);font-size:13px;display:flex;gap:8px;align-items:center}
+.passo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--azul);animation:pulsa 1s infinite alternate}
+.passo.feito::before{animation:none;background:#2ea56a}.passo.falhou::before{animation:none;background:#d0443e}
+@keyframes pulsa{to{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.passo::before{animation:none}}
+.cartao{border:1px solid var(--linha);background:var(--cartao);border-radius:12px;overflow:hidden}
+.cartao img{display:block;width:100%;cursor:zoom-in}
+.cartao dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;padding:10px 12px}
+.cartao dt{color:var(--fraco)}.cartao dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.aviso,.erro{padding:8px 12px;font-size:13px;background:var(--aviso);color:var(--aviso-texto)}
+.erro{background:var(--erro);color:var(--erro-texto);border-radius:10px;overflow-wrap:anywhere}
+.arquivo{padding:10px 12px;border-top:1px solid var(--linha)}
+.arquivo div{color:var(--fraco);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:6px}
+.arquivo button{margin-right:6px}
+footer{border-top:1px solid var(--linha);background:var(--cartao);padding:10px 12px}
+#rapidos{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+#rapidos button{white-space:nowrap}
+#anexos{display:flex;flex-wrap:wrap;gap:6px}
+#anexos:not(:empty){margin-bottom:8px}
+#anexos span{display:flex;gap:6px;align-items:center;max-width:100%;border:1px solid var(--azul);border-radius:8px;padding:2px 4px 2px 8px;font-size:13px}
+#anexos b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#anexos button{border:0;background:none;padding:0 4px}
+.escrever{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;min-width:0;resize:none;max-height:140px;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font:inherit;color:inherit;background:var(--fundo)}
+#enviar{border:0;border-radius:10px;background:var(--meu);color:#fff;padding:8px 14px;font-weight:600}
+#enviar:disabled{opacity:.45;cursor:default}
+#conectar{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+#conectar button{margin-top:6px;margin-right:6px}
+[hidden]{display:none!important}
+body.soltar::after{content:"Solte o STL ou OBJ aqui";position:fixed;inset:10px;display:grid;place-items:center;border:2px dashed var(--azul);border-radius:14px;background:var(--cartao);font-size:17px;font-weight:600;color:var(--azul)}
+#lupa{position:fixed;inset:0;background:#000d;display:grid;place-items:center;overflow:auto;cursor:zoom-out}#lupa img{max-width:100%}
+</style>
+</head>
+<body>
+<header>
+  <div id="projeto">Claude</div>
+  <button class="leve" id="nova">Nova conversa</button>
+</header>
+<main id="conversa" aria-live="polite"></main>
+<footer>
+  <div id="conectar" hidden></div>
+  <div id="rapidos"></div>
+  <div id="anexos"></div>
+  <div class="escrever">
+    <button class="leve" id="anexar" title="Anexar STL ou OBJ" aria-label="Anexar STL ou OBJ">＋</button>
+    <textarea id="texto" rows="1" placeholder="O que vamos fazer?" aria-label="Seu pedido"></textarea>
+    <button id="enviar">Enviar</button>
+  </div>
+</footer>
+<script>
+const $=id=>document.getElementById(id), conversa=$('conversa');
+let anexos=[], ocupado=false, claude='', bloco=null, passos={};
+const NOMES={status:'Lendo a impressora',listar_arquivos:'Vendo os arquivos da impressora',tirar_foto:'Olhando pela câmera',sequencia_de_fotos:'Olhando pela câmera',ver_fatiador:'Olhando a tela do fatiador',listar_perfis:'Consultando os perfis',fatiar:'Fatiando',comparar_configuracoes:'Comparando os ajustes',analisar_modelo:'Examinando o modelo',renderizar_modelo:'Desenhando o modelo',reparar_modelo:'Consertando a malha',orientar_modelo:'Procurando a melhor posição',criar_peca:'Montando a peça',gerar_calibracao:'Preparando o teste',ver_calibracoes:'Vendo as calibrações',salvar_calibracao:'Guardando a calibração'};
+const ICONES={tela:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',peca:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',alvo:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'};
+const INICIO=[
+ ['tela','Olha a minha tela','Revisa os ajustes e a peça abertos no fatiador',()=>enviar('Olha a minha tela do fatiador e me diz se os ajustes estão bons para essa peça.')],
+ ['peca','Criar uma peça','Descreva em palavras, com as medidas',()=>escrever('Cria uma peça: ')],
+ ['alvo','Calibrar um filamento','Um teste por vez, do jeito certo',()=>enviar('Me ajuda a calibrar um filamento. Por onde eu começo?')],
+ ['camera','Espiar a impressora','Foto da câmera, sem gastar uso do Claude',()=>atalho('foto','Espiar a impressora')]];
+
+function novo(tag,classe,texto){const e=document.createElement(tag);if(classe)e.className=classe;if(texto!=null)e.textContent=texto;return e}
+function por(e){const perto=conversa.scrollHeight-conversa.scrollTop-conversa.clientHeight<120;conversa.append(e);if(perto)descer();return e}
+function descer(){conversa.scrollTop=conversa.scrollHeight}
+
+/* O texto do modelo vira nós de texto, nunca HTML. */
+function emLinha(pai,t){for(const p of t.split(/(\*\*[^*]+\*\*|`[^`]+`)/)){if(!p)continue;if(p.startsWith('**')&&p.length>4)pai.append(novo('strong','',p.slice(2,-2)));else if(p.startsWith('`')&&p.length>2)pai.append(novo('code','',p.slice(1,-1)));else pai.append(p)}}
+function markdown(alvo,texto){
+  alvo.replaceChildren();let lista=null,tabela=null;
+  for(const linha of texto.split('\n')){
+    const item=linha.match(/^\s*(?:([-*])|(\d+)[.)])\s+(.*)/),tit=linha.match(/^#{1,6}\s+(.*)/);
+    if(/^\s*\|.*\|\s*$/.test(linha)){
+      if(/^[\s|:-]+$/.test(linha))continue;lista=null;
+      const cab=!tabela;if(cab){const r=novo('div','rola');tabela=novo('table');r.append(tabela);alvo.append(r)}
+      const tr=novo('tr');linha.trim().slice(1,-1).split('|').forEach(c=>{const d=novo(cab?'th':'td');emLinha(d,c.trim());tr.append(d)});tabela.append(tr);continue}
+    tabela=null;
+    if(item){const tipo=item[1]?'UL':'OL';if(!lista||lista.tagName!==tipo){lista=novo(tipo);if(item[2])lista.start=+item[2];alvo.append(lista)}const li=novo('li');emLinha(li,item[3]);lista.append(li)}
+    else if(tit){lista=null;const h=novo('h3');emLinha(h,tit[1]);alvo.append(h)}
+    else if(linha.trim()){lista=null;const p=novo('p');emLinha(p,linha);alvo.append(p)}
+  }}
+
+function desenharInicio(){
+  conversa.replaceChildren();const d=novo('div','inicio');
+  d.append(novo('h1','','O que vamos imprimir?'),novo('p','','Peça com as suas palavras ou arraste um STL para cá.'));
+  const o=novo('div','opcoes');
+  for(const [i,t,s,f] of INICIO){const b=novo('button','opcao');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONES[i]+'</svg>';const x=novo('span');x.append(novo('b','',t),novo('span','',s));b.append(x);b.onclick=f;o.append(b)}
+  d.append(o);conversa.append(d)}
+function limparInicio(){conversa.querySelector('.inicio')?.remove()}
+
+function desenharRapidos(){
+  const r=$('rapidos');r.replaceChildren();
+  const lista=anexos.length===1?[['analisar','Analisar'],['fatiar','Fatiar no padrão'],['orientar','Melhor posição'],['reparar','Consertar']]:[['foto','Foto da impressora'],['status','Status']];
+  for(const [n,t] of lista){const b=novo('button','leve',t);b.title='Roda direto no PC, sem gastar uso do Claude';b.disabled=ocupado;b.onclick=()=>atalho(n,t);r.append(b)}}
+function desenharAnexos(){
+  $('anexos').replaceChildren(...anexos.map((c,i)=>{const s=novo('span'),b=novo('button','','×');s.append(novo('b','',nome(c)),b);b.setAttribute('aria-label','Tirar '+nome(c));b.onclick=()=>{anexos.splice(i,1);desenharAnexos()};return s}));desenharRapidos()}
+const nome=c=>c.split(/[\\/]/).pop();
+function anexar(novos,total){document.body.classList.remove('soltar');for(const c of novos)if(!anexos.includes(c)&&anexos.length<5)anexos.push(c);desenharAnexos();if(total>novos.length)mostrarErro('Só dá para anexar STL ou OBJ.')}
+
+function escrever(t){const c=$('texto');c.value=t;c.focus();c.setSelectionRange(t.length,t.length);crescer()}
+function crescer(){const c=$('texto');c.style.height='auto';c.style.height=Math.min(c.scrollHeight+2,140)+'px'}
+function marcar(o){ocupado=o;$('enviar').textContent=o?'Parar':'Enviar';desenharRapidos()}
+function mostrarErro(t){limparInicio();por(novo('div','erro',t))}
+
+async function enviar(t){
+  if(ocupado)return;
+  t=(t??$('texto').value).trim();if(!t)return;
+  if(claude!=='pronto'){escrever(t);await verificar();if(claude!=='pronto'){$('conectar').scrollIntoView();return}}
+  const levar=[...anexos];
+  if(!await pywebview.api.enviar(t,levar))return;
+  limparInicio();por(novo('div','eu',t+(levar.length?'\n📎 '+levar.map(nome).join(', '):'')));descer();
+  $('texto').value='';crescer();anexos=[];desenharAnexos();bloco=null;passos={};marcar(true);por(pensando())}
+function pensando(){const p=novo('div','passo','Pensando');p.id='pensando';return p}
+async function atalho(n,t){
+  if(ocupado)return;const a=anexos.length===1?anexos[0]:null;
+  if(!await pywebview.api.atalho(n,a))return;
+  limparInicio();por(novo('div','eu',t+(a&&!['foto','status'].includes(n)?'\n📎 '+nome(a):'')));marcar(true);
+  passos={};const p=por(novo('div','passo',{foto:'Olhando pela câmera',status:'Lendo a impressora',analisar:'Examinando o modelo',fatiar:'Fatiando com PLA Basic, bico 0.4',orientar:'Procurando a melhor posição',reparar:'Consertando a malha'}[n]));passos.atalho=p;descer()}
+
+function desenharCartao(c){
+  if(!c.linhas.length&&!c.avisos.length&&!c.arquivos.length&&!c.imagens.length)return;
+  const d=novo('div','cartao');
+  for(const s of c.imagens){const i=novo('img');i.src=s;i.alt='Imagem devolvida pela ferramenta';i.onload=descer;i.onclick=()=>{const l=novo('div');l.id='lupa';const g=novo('img');g.src=s;l.append(g);l.onclick=()=>l.remove();document.body.append(l)};d.append(i)}
+  if(c.linhas.length){const l=novo('dl');for(const [a,b] of c.linhas)l.append(novo('dt','',a),novo('dd','',b));d.append(l)}
+  for(const a of c.avisos)d.append(novo('div','aviso',a));
+  for(const f of c.arquivos){const a=novo('div','arquivo');const n=novo('div','',f.nome);n.title=f.nome;a.append(n);
+    for(const [t,o] of [['Abrir no Flash Studio','fatiador'],['Mostrar na pasta','pasta']]){const b=novo('button','leve',t);b.onclick=async()=>{const e=await pywebview.api.abrir(f.caminho,o);if(e)mostrarErro(e)};a.append(b)}
+    if(/\.stl$/i.test(f.nome)){const b=novo('button','leve','Usar no próximo pedido');b.style.marginTop='6px';b.onclick=()=>anexar([f.caminho],1);a.append(b)}
+    d.append(a)}
+  por(d)}
+
+function receber(bruto){
+  const a=JSON.parse(bruto);if(a.tipo!=='paragrafo')$('pensando')?.remove();
+  if(a.tipo==='paragrafo')bloco=null;
+  else if(a.tipo==='texto'){if(!bloco){bloco=por(novo('div','ele'));bloco.bruto=''}bloco.bruto+=a.texto;const perto=conversa.scrollHeight-conversa.scrollTop-conversa.clientHeight<120;markdown(bloco,bloco.bruto);if(perto)descer()}
+  else if(a.tipo==='ferramenta'){bloco=null;passos[a.id]=por(novo('div','passo',NOMES[a.nome]||'Trabalhando'))}
+  else if(a.tipo==='resultado'){passos[a.id]?.classList.add(a.erro?'falhou':'feito');bloco=null;if(!a.erro)desenharCartao(a.cartao)}
+  else if(a.tipo==='fim'){for(const p of Object.values(passos))if(!p.classList.contains('feito'))p.classList.add(a.erro?'falhou':'feito');if(a.erro)mostrarErro(/not logged in/i.test(a.erro)?'O Claude Code está sem login. Entre de novo para continuar.':a.erro);marcar(false);verificar()}
+}
+
+async function verificar(){
+  const e=await pywebview.api.estado();claude=e.claude;
+  const p=$('projeto');p.textContent=e.projeto||'Claude';if(e.projeto)p.append(novo('small','','Aberto no Flash Studio'));
+  const c=$('conectar');c.hidden=claude==='pronto';if(!c.hidden){c.replaceChildren();
+    const falta=claude==='ausente';
+    c.append(novo('div','',falta?'Para conversar, instale o Claude Code e entre na sua conta. Os botões abaixo já funcionam sem ele.':'Falta entrar na sua conta do Claude. O login abre em outra janela.'));
+    const b=novo('button','leve',falta?'Como instalar':'Entrar');b.onclick=()=>falta?pywebview.api.instalar():pywebview.api.entrar();
+    const v=novo('button','leve','Já fiz, verificar');v.onclick=async()=>{v.disabled=true;v.textContent='Verificando';await verificar()};c.append(b,v)}}
+function aoAbrir(){verificar();$('texto').focus()}
+
+$('enviar').onclick=()=>ocupado?pywebview.api.parar():enviar();
+$('texto').oninput=crescer;
+$('texto').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();enviar()}};
+$('anexar').onclick=async()=>{const n=await pywebview.api.escolher_arquivo();anexar(n,n.length)};
+$('nova').onclick=async()=>{await pywebview.api.nova_conversa();anexos=[];bloco=null;desenharAnexos();desenharInicio();$('texto').focus()};
+let fora;document.addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('soltar');clearTimeout(fora);fora=setTimeout(()=>document.body.classList.remove('soltar'),700)});
+desenharInicio();desenharAnexos();
+window.addEventListener('pywebviewready',verificar);
+</script>
+</body>
+</html>

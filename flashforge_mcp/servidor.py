@@ -20,6 +20,7 @@ from . import (
     fatiador,
     impressora,
     modelos,
+    painel,
     perfis,
 )
 
@@ -295,7 +296,20 @@ async def salvar_calibracao(
     )
 
 
+@mcp.tool(annotations=LEITURA, structured_output=False)
+async def ver_fatiador() -> Image:
+    """Mostra a janela do Flash Studio como está agora: peça, ajustes, filamento e avisos.
+
+    Use quando o usuário perguntar sobre o que está aberto no fatiador. Só olha: não clica nem muda
+    nada. A imagem mostra apenas essa janela, não o resto da tela.
+    """
+    from . import janela
+
+    return Image(data=await _modelo(janela.fotografar), format="png")
+
+
 def main() -> None:
+    painel.anunciar()
     mcp.run()
 
 

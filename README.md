@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#-comece-em-3-passos">Começar</a> ·
   <a href="#-o-que-dá-para-pedir">O que pedir</a> ·
+  <a href="#-o-botão-no-flash-studio">Botão no fatiador</a> ·
   <a href="#-ferramentas">Ferramentas</a> ·
   <a href="#-segurança">Segurança</a> ·
   <a href="#-deu-problema">Ajuda</a>
@@ -19,7 +20,7 @@
 
 Este projeto liga o **Claude** à sua **Flashforge AD5X**. Você conversa normalmente, e ele olha a
 impressora pela câmera, lê as temperaturas, cria e conserta modelos 3D, fatia tudo com o Flash
-Studio e ajuda a calibrar cada filamento. A conversa com a impressora é pela rede da sua casa, sem passar pela nuvem da Flashforge.
+Studio e ajuda a calibrar cada filamento. Tem até um botão dentro da janela do fatiador. A conversa com a impressora é pela rede da sua casa, sem passar pela nuvem da Flashforge.
 
 > 🇬🇧 *A local MCP server for the Flashforge AD5X: printer status, camera snapshots, 3D model
 > creation and repair, calibration tests, and slicing through the Flash Studio command line. Docs are in Portuguese.*
@@ -111,6 +112,48 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | 🔄 Achar a melhor posição | *"Como eu deito essa peça para usar menos suporte?"* |
 | 🎯 Calibrar um filamento | *"Me ajuda a calibrar meu PLA novo?"* |
 
+## 🪄 O botão no Flash Studio
+
+Quando o MCP conecta e o Flash Studio está aberto, aparece um botão **Claude** ao lado de "Slice
+plate". Ele abre uma janelinha de pedidos sem você sair do fatiador.
+
+<p align="center">
+  <img src="assets/painel.png" alt="Janela de pedidos ao lado do fatiador, com sugestões e um resultado de fatiamento" width="760">
+</p>
+
+- **"Olha a minha tela":** o Claude vê a janela do fatiador e comenta os ajustes e a peça. Ele não
+  clica nem muda nada: diz onde você deve mexer.
+- **Anexe um STL ou OBJ** pelo botão **＋**, ou arraste o arquivo para a janela.
+- **Atalhos rápidos:** analisar, fatiar, orientar, consertar e foto rodam direto no PC, sem gastar
+  uso do Claude.
+- **Resultado com botões:** abra o arquivo no Flash Studio ou na pasta.
+- **Mova se atrapalhar:** arraste o botão para onde quiser. O clique direito traz as opções,
+  inclusive a de não abrir mais sozinho.
+
+Para conversar pela janela, instale o [Claude Code](https://code.claude.com/docs/en/setup) e entre
+na sua conta. Os pedidos contam no uso dela. Sem ele, os atalhos rápidos continuam funcionando.
+
+> [!NOTE]
+> A janela é nova. A conversa foi testada só com um Claude simulado, e o login e o arrastar de
+> arquivos ainda não foram testados. Se algo falhar, abra uma issue.
+
+<details>
+<summary><b>Como isso funciona por baixo</b></summary>
+
+O Flash Studio não aceita extensões, então o botão é uma janelinha separada que acompanha a dele.
+Nenhum arquivo do programa é alterado. O botão some quando você troca de programa e fecha quando o
+MCP desconecta.
+
+O Claude aberto por essa janela só recebe as ferramentas deste projeto: sem terminal, sem leitura
+de outros arquivos e sem as suas outras conexões. A senha da sua conta nunca passa por aqui; o login
+é o do próprio Claude Code.
+
+Para desligar de vez, use o clique direito no botão ou crie a variável de ambiente
+`FLASHFORGE_PAINEL` com o valor `0`. Para religar depois do clique direito, apague a pasta `.painel`,
+dentro de `Flashforge MCP`.
+
+</details>
+
 ## 🧰 Ferramentas
 
 | Ferramenta | O que faz | Testada em |
@@ -127,6 +170,7 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | `reparar_modelo` | Fecha buracos e corrige faces do avesso | Peças de teste e modelos reais |
 | `orientar_modelo` | Gira, redimensiona e procura a posição com menos balanço | Peças de teste e modelos reais |
 | `criar_peca` | Monta uma peça com formas simples e texto | Peças fatiadas no Flash Studio 2.4.2 |
+| `ver_fatiador` | Mostra ao Claude a janela do Flash Studio | Flash Studio 2.4.2 |
 | `gerar_calibracao` | Prepara o G-code de um teste de calibração | Flash Studio 2.4.2, ainda sem impressão |
 | `ver_calibracoes` | Mostra o que já foi calibrado e o próximo teste | Flash Studio 2.4.2 |
 | `salvar_calibracao` | Guarda o valor que você escolheu | Flash Studio 2.4.2 |
@@ -204,6 +248,7 @@ flowchart LR
   mande no chat.
 - **O que o Claude recebe:** as respostas das ferramentas, incluindo as fotos. Veja o que aparece
   ao fundo da câmera. Número de série, IP e MAC ficam de fora.
+- **A tela do fatiador** só é vista quando a ferramenta `ver_fatiador` é usada, e só aquela janela.
 - **Só na rede de casa.** A impressora usa HTTP sem criptografia, e a câmera não pede senha. Não
   abra as portas 8898 e 8080 para a internet.
 
@@ -258,6 +303,7 @@ Só a AD5X foi testada, e o fatiamento usa apenas os perfis dela.
 | 4 | Criar, consertar e orientar modelos 3D | ✅ Pronta |
 | 5 | Vigia: olha a câmera de tempos em tempos | 🔜 Planejada |
 | 6 | Ajuda nas calibrações | ✅ Pronta |
+| 7 | Botão e janela de pedidos no Flash Studio | ✅ Pronta |
 
 <details>
 <summary><b>Fase 5: a vigia da câmera</b></summary>

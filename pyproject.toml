@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flashforge-mcp"
-version = "0.4.0"
+version = "0.5.0"
 description = "MCP local para a Flashforge AD5X: consulta, fatiamento, modelos 3D e calibração"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -22,6 +22,8 @@ dependencies = [
   "networkx",
   "manifold3d>=4,<5",
   "fonttools",
+  "pywebview>=6,<7; sys_platform == 'win32'",
+  "pywin32; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
@@ -29,3 +31,6 @@ dev = ["pytest"]
 
 [tool.setuptools]
 packages = ["flashforge_mcp"]
+
+[tool.setuptools.package-data]
+flashforge_mcp = ["painel.html"]
