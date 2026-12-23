@@ -18,11 +18,11 @@
 </p>
 
 Este projeto liga o **Claude** à sua **Flashforge AD5X**. Você conversa normalmente, e ele olha a
-impressora pela câmera, lê as temperaturas, cria e conserta modelos 3D e fatia tudo com o Flash
-Studio. A conversa com a impressora é pela rede da sua casa, sem passar pela nuvem da Flashforge.
+impressora pela câmera, lê as temperaturas, cria e conserta modelos 3D, fatia tudo com o Flash
+Studio e ajuda a calibrar cada filamento. A conversa com a impressora é pela rede da sua casa, sem passar pela nuvem da Flashforge.
 
 > 🇬🇧 *A local MCP server for the Flashforge AD5X: printer status, camera snapshots, 3D model
-> creation and repair, and slicing through the Flash Studio command line. Docs are in Portuguese.*
+> creation and repair, calibration tests, and slicing through the Flash Studio command line. Docs are in Portuguese.*
 
 ## 💬 Como é usar
 
@@ -109,6 +109,7 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | 🧱 Criar uma peça | *"Faz um chaveiro de 70 × 22 mm escrito LUCAS"* |
 | 🩹 Consertar um modelo | *"Esse STL está com furos na malha, arruma?"* |
 | 🔄 Achar a melhor posição | *"Como eu deito essa peça para usar menos suporte?"* |
+| 🎯 Calibrar um filamento | *"Me ajuda a calibrar meu PLA novo?"* |
 
 ## 🧰 Ferramentas
 
@@ -126,6 +127,9 @@ Pronto! Abra uma conversa nova e pergunte: **"tira uma foto da minha impressora?
 | `reparar_modelo` | Fecha buracos e corrige faces do avesso | Peças de teste e modelos reais |
 | `orientar_modelo` | Gira, redimensiona e procura a posição com menos balanço | Peças de teste e modelos reais |
 | `criar_peca` | Monta uma peça com formas simples e texto | Peças fatiadas no Flash Studio 2.4.2 |
+| `gerar_calibracao` | Prepara o G-code de um teste de calibração | Flash Studio 2.4.2, ainda sem impressão |
+| `ver_calibracoes` | Mostra o que já foi calibrado e o próximo teste | Flash Studio 2.4.2 |
+| `salvar_calibracao` | Guarda o valor que você escolheu | Flash Studio 2.4.2 |
 
 Os arquivos vão para a pasta `Flashforge MCP`, dentro da sua pasta de usuário. Por enquanto, **você**
 envia o arquivo para a impressora.
@@ -157,6 +161,28 @@ Depois de fatiar, o servidor confere no G-code se os ajustes foram mesmo aplicad
 avisa sobre malha furada, partes em balanço sem suporte e filamento abrasivo em bico de aço inox.
 
 </details>
+
+## 🎯 Calibrando um filamento
+
+Um teste por vez, nesta ordem, porque cada um depende do anterior:
+
+| | Teste | O que você olha na peça |
+|---|---|---|
+| 1 | `temperatura` | Ponte, rampa, fios e resistência de cada andar |
+| 2 | `vazao` | Até que altura a parede sai perfeita |
+| 3 | `avanco_pressao` | Em que andar os cantos ficam retos |
+| 4 | `fluxo` | Qual placa tem o topo mais liso |
+| 5 | `retracao` | A partir de que andar somem os fios |
+| 6 | `folga` | Qual é o pino mais justo que ainda gira |
+
+O valor testado vem **escrito na própria peça**. Você imprime, conta o que viu ou manda uma foto de
+perto tirada com o celular, e o Claude ajuda a escolher. O valor confirmado fica guardado para
+aquele filamento e bico, e o fatiamento passa a usá-lo. Para comparar com o perfil original, peça
+para fatiar sem a calibração.
+
+> [!NOTE]
+> Os testes foram conferidos no G-code, mas ainda não impressos. Acompanhe o primeiro de perto,
+> principalmente o de vazão, que acelera de propósito até falhar.
 
 ## 🗺️ Como funciona
 
@@ -231,7 +257,7 @@ Só a AD5X foi testada, e o fatiamento usa apenas os perfis dela.
 | 3 | Enviar e imprimir, sempre com a sua confirmação | 🔜 Planejada |
 | 4 | Criar, consertar e orientar modelos 3D | ✅ Pronta |
 | 5 | Vigia: olha a câmera de tempos em tempos | 🔜 Planejada |
-| 6 | Ajuda nas calibrações | 🔜 Planejada |
+| 6 | Ajuda nas calibrações | ✅ Pronta |
 
 <details>
 <summary><b>Fase 5: a vigia da câmera</b></summary>
@@ -244,18 +270,6 @@ Só a AD5X foi testada, e o fatiamento usa apenas os perfis dela.
 - Para achar "espaguete" ou peça solta, o Claude olha as fotos. Isso gasta uso da sua conta, então
   terá intervalo próprio e limite por impressão.
 - Pausar sozinha virá desligado. Só funciona se você ligar, e depende da fase 3.
-
-</details>
-
-<details>
-<summary><b>Fase 6: as calibrações</b></summary>
-
-- Um passo a passo na ordem certa: temperatura, fluxo, avanço de pressão, retração, velocidade
-  máxima e folga de encaixe.
-- Para cada teste, o projeto prepara a peça e explica o que observar.
-- Você mede ou manda uma foto, e o Claude ajuda a escolher o valor. A câmera da impressora não tem
-  detalhe para isso, então a foto vem do celular.
-- Os resultados ficam guardados por filamento e bico, e o fatiamento passa a usá-los.
 
 </details>
 

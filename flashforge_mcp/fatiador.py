@@ -40,6 +40,9 @@ class Ajustes(BaseModel):
     paredes: int | None = Field(None, ge=1, le=20)
     temperatura_bico_c: int | None = Field(None, description="Dentro da faixa do filamento")
     orientar: bool = Field(False, description="Deixa o Flash Studio escolher a orientação")
+    usar_calibracao: bool = Field(
+        True, description="Usa os valores guardados por salvar_calibracao para este filamento"
+    )
 
 
 def validar_modelo(caminho: str) -> Path:
@@ -56,6 +59,34 @@ def validar_modelo(caminho: str) -> Path:
     if modelo.stat().st_size > LIMITE_ARQUIVO:
         raise ErroFatiamento("O modelo passa de 300 MB.")
     return modelo
+
+
+def conferir_temperatura(filamento: dict, temperatura: float) -> None:
+    minimo = int(primeiro(filamento["nozzle_temperature_range_low"]))
+    maximo = int(primeiro(filamento["nozzle_temperature_range_high"]))
+    if not minimo <= temperatura <= maximo:
+        raise ErroFatiamento(
+            f"{temperatura} °C está fora da faixa deste filamento: {minimo} a {maximo} °C."
+        )
+
+
+def aplicar_calibracao(filamento: dict, valores: dict[str, Any]) -> dict[str, str]:
+    """Troca os valores do perfil pelos calibrados e devolve o que o G-code precisa confirmar."""
+    novos: dict[str, str] = {}
+    if (t := valores.get("temperatura_c")) is not None:
+        conferir_temperatura(filamento, t)
+        novos["nozzle_temperature"] = novos["nozzle_temperature_initial_layer"] = str(t)
+    if (v := valores.get("vazao_max_mm3_s")) is not None:
+        novos["filament_max_volumetric_speed"] = str(v)
+    if (v := valores.get("avanco_pressao")) is not None:
+        novos["enable_pressure_advance"] = "1"
+        novos["pressure_advance"] = str(v)
+    if (v := valores.get("fluxo")) is not None:
+        novos["filament_flow_ratio"] = str(v)
+    if (v := valores.get("retracao_mm")) is not None:
+        novos["filament_retraction_length"] = str(v)
+    filamento.update({k: [v] for k, v in novos.items()})
+    return novos
 
 
 def montar(ajustes: Ajustes) -> tuple[dict, dict, dict, dict[str, str]]:
@@ -78,13 +109,14 @@ def montar(ajustes: Ajustes) -> tuple[dict, dict, dict, dict[str, str]]:
         processo["sparse_infill_density"] = f"{ajustes.preenchimento_pct}%"
     if ajustes.paredes is not None:
         processo["wall_loops"] = str(ajustes.paredes)
+    calibrados = {}
+    if ajustes.usar_calibracao:
+        # Importado aqui porque calibracao também usa este módulo.
+        from .calibracao import guardada
+
+        calibrados = aplicar_calibracao(filamento, guardada(filamento["name"], ajustes.bico))
     if (temperatura := ajustes.temperatura_bico_c) is not None:
-        minimo = int(primeiro(filamento["nozzle_temperature_range_low"]))
-        maximo = int(primeiro(filamento["nozzle_temperature_range_high"]))
-        if not minimo <= temperatura <= maximo:
-            raise ErroFatiamento(
-                f"{temperatura} °C está fora da faixa deste filamento: {minimo} a {maximo} °C."
-            )
+        conferir_temperatura(filamento, temperatura)
         filamento["nozzle_temperature"] = [str(temperatura)]
         filamento["nozzle_temperature_initial_layer"] = [str(temperatura)]
 
@@ -94,7 +126,7 @@ def montar(ajustes: Ajustes) -> tuple[dict, dict, dict, dict[str, str]]:
         perfil.pop("inherits", None)
         perfil.update(type=tipo, **{"from": "system", "instantiation": "true"})
 
-    conferir = {
+    conferir = calibrados | {
         k: str(primeiro(processo[k]))
         for k in (
             "layer_height", "outer_wall_speed", "enable_support", "brim_type",
@@ -192,10 +224,13 @@ def _explicar(log: str) -> str:
     return "O Flash Studio não conseguiu fatiar. " + (erros[-1][:200] if erros else "")
 
 
-async def _executar(modelo: Path, partes: tuple[dict, dict, dict], orientar: bool, pasta: Path):
+async def _executar(entradas: list[Path], partes: tuple[dict, dict, dict], orientar: bool, pasta: Path):
     # Nomes simples evitam problemas do programa com acentos e espaços.
-    copia = pasta / f"modelo{modelo.suffix.lower()}"
-    await asyncio.to_thread(shutil.copyfile, modelo, copia)
+    copias = []
+    for i, modelo in enumerate(entradas):
+        numero = f"_{i}" if len(entradas) > 1 else ""
+        copias.append(pasta / f"modelo{numero}{modelo.suffix.lower()}")
+        await asyncio.to_thread(shutil.copyfile, modelo, copias[-1])
     caminhos = []
     for nome, perfil in zip(("maquina", "processo", "filamento"), partes, strict=True):
         caminhos.append(pasta / f"{nome}.json")
@@ -213,7 +248,7 @@ async def _executar(modelo: Path, partes: tuple[dict, dict, dict], orientar: boo
         "--slice", "0",
         "--debug", "2",
         "--outputdir", str(saida),
-        str(copia),
+        *map(str, copias),
     ]
     registro = pasta / "log.txt"
     with registro.open("wb") as log:
@@ -234,7 +269,7 @@ async def _executar(modelo: Path, partes: tuple[dict, dict, dict], orientar: boo
     return gcode
 
 
-def _destino(modelo: Path, dados: dict[str, str]) -> Path:
+def destino(modelo: Path, dados: dict[str, str]) -> Path:
     pasta = Path.home() / "Flashforge MCP"
     pasta.mkdir(exist_ok=True)
     nome = re.sub(r"[^A-Za-z0-9_-]+", "_", modelo.stem).strip("_")[:40] or "modelo"
@@ -242,38 +277,65 @@ def _destino(modelo: Path, dados: dict[str, str]) -> Path:
     return pasta / f"{nome}_{dados.get('layer_height', '')}mm_{momento}.gcode"
 
 
-async def fatiar(caminho: str, ajustes: Ajustes, salvar: bool = True) -> dict[str, Any]:
-    modelo = validar_modelo(caminho)
-    maquina, processo, filamento, conferir = await asyncio.to_thread(montar, ajustes)
-    suportes = conferir.get("enable_support") == "1"
-    medidas, avisos = await asyncio.to_thread(analisar_malha, modelo, ajustes.orientar, suportes)
-    avisos += aviso_de_bico(maquina, filamento)
-
+async def _fatiar_e_conferir(
+    entradas: list[Path], partes: tuple[dict, dict, dict], orientar: bool, conferir: dict[str, str]
+) -> tuple[str, dict[str, str]]:
+    """Devolve o G-code e seus dados, depois de confirmar que os ajustes foram aplicados."""
     async with _vaga:
         with tempfile.TemporaryDirectory(
             prefix="flashforge-mcp-", ignore_cleanup_errors=True
         ) as pasta:
-            gcode = await _executar(
-                modelo, (maquina, processo, filamento), ajustes.orientar, Path(pasta)
-            )
+            gcode = await _executar(entradas, partes, orientar, Path(pasta))
             texto = await asyncio.to_thread(gcode.read_text, "utf-8", "replace")
-            dados = ler_gcode(texto)
-            diferentes = [
-                k for k, v in conferir.items()
-                if not _igual(dados.get(k, "").split(",")[0], v)
-            ]
-            if diferentes:
-                raise ErroFatiamento(
-                    "O Flash Studio não aplicou estas configurações: " + ", ".join(diferentes)
-                )
-            destino = None
-            if salvar:
-                destino = _destino(modelo, dados)
-                await asyncio.to_thread(shutil.copyfile, gcode, destino)
+    dados = ler_gcode(texto)
+    diferentes = [
+        k for k, v in conferir.items() if not _igual(dados.get(k, "").split(",")[0], v)
+    ]
+    if diferentes:
+        raise ErroFatiamento(
+            "O Flash Studio não aplicou estas configurações: " + ", ".join(diferentes)
+        )
+    return texto, dados
+
+
+async def executar_malhas(
+    malhas: list[trimesh.Trimesh], partes: tuple[dict, dict, dict], conferir: dict[str, str]
+) -> tuple[str, dict[str, str]]:
+    """Fatia peças que só existem na memória, todas na mesma mesa."""
+    with tempfile.TemporaryDirectory(prefix="flashforge-mcp-", ignore_cleanup_errors=True) as pasta:
+        entradas = []
+        for i, malha in enumerate(malhas):
+            entradas.append(Path(pasta) / f"{i}.stl")
+            malha.export(entradas[-1])
+        return await _fatiar_e_conferir(entradas, partes, False, conferir)
+
+
+async def fatiar(caminho: str, ajustes: Ajustes, salvar: bool = True) -> dict[str, Any]:
+    modelo = validar_modelo(caminho)
+    maquina, processo, filamento, conferir = await asyncio.to_thread(montar, ajustes)
+    calibrados = {}
+    if ajustes.usar_calibracao:
+        from .calibracao import guardada
+
+        calibrados = guardada(filamento["name"], ajustes.bico)
+        calibrados.pop("folga_mm", None)
+        if ajustes.temperatura_bico_c is not None:
+            calibrados.pop("temperatura_c", None)
+    suportes = conferir.get("enable_support") == "1"
+    medidas, avisos = await asyncio.to_thread(analisar_malha, modelo, ajustes.orientar, suportes)
+    avisos += aviso_de_bico(maquina, filamento)
+
+    texto, dados = await _fatiar_e_conferir(
+        [modelo], (maquina, processo, filamento), ajustes.orientar, conferir
+    )
+    arquivo = None
+    if salvar:
+        arquivo = destino(modelo, dados)
+        await asyncio.to_thread(arquivo.write_text, texto, "utf-8", newline="\n")
 
     tempo = dados.get("estimated printing time (normal mode)", "")
     return {
-        "arquivo_gcode": str(destino) if destino else None,
+        "arquivo_gcode": str(arquivo) if arquivo else None,
         "tempo": tempo,
         "tempo_s": segundos(tempo),
         "filamento_g": float(dados.get("total filament used [g]") or 0),
@@ -291,6 +353,7 @@ async def fatiar(caminho: str, ajustes: Ajustes, salvar: bool = True) -> dict[st
             "aba": dados.get("brim_type"),
             "preenchimento": dados.get("sparse_infill_density"),
             "paredes": dados.get("wall_loops"),
+            "calibracao_usada": calibrados,
         },
         "avisos": avisos,
     }

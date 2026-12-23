@@ -91,6 +91,8 @@ def test_nenhuma_ferramenta_age_na_impressora():
     assert set(ferramentas) == {
         "status", "listar_arquivos", "tirar_foto", "sequencia_de_fotos",
         "listar_perfis", "fatiar", "comparar_configuracoes",
-        "analisar_modelo", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca"}
+        "analisar_modelo", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca",
+        "gerar_calibracao", "ver_calibracoes", "salvar_calibracao"}
     assert {n for n, f in ferramentas.items() if not f.annotations.readOnlyHint} == {
-        "fatiar", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca"}
+        "fatiar", "renderizar_modelo", "reparar_modelo", "orientar_modelo", "criar_peca",
+        "gerar_calibracao", "salvar_calibracao"}

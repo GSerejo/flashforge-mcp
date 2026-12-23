@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flashforge-mcp"
-version = "0.3.0"
-description = "MCP local para a Flashforge AD5X: consulta, fatiamento e modelos 3D"
+version = "0.4.0"
+description = "MCP local para a Flashforge AD5X: consulta, fatiamento, modelos 3D e calibração"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
